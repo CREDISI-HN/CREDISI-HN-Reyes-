@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CREDISI HN - Sistema de Gestión de Préstamos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #0d47a1;
+            --primary-light: #3b82f6;
+            --secondary: #10b981;
+            --white: #ffffff;
+            --gray-light: #f8fafc;
+            --gray-medium: #e2e8f0;
+            --gray-dark: #64748b;
+            --success: #28a745;
+            --warning: #ff9800;
+            --danger: #dc3545;
+            --border-radius: 12px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* App Bar */
+        .app-bar {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            z-index: 10;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            color: var(--white);
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-right: 15px;
+            transition: transform 0.3s;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .app-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Menú Lateral */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100vh;
+            background: var(--white);
+            box-shadow: 3px 0 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-menu.active {
+            left: 0;
+        }
+
+        .menu-header {
+            padding: 25px 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            text-align: center;
+        }
+
+        .menu-header h3 {
+            font-size: 1.6rem;
+            font-weight: 600;
+        }
+
+        .menu-items {
+            list-style: none;
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 15px 0;
+        }
+
+        .menu-items li a {
+            display: flex;
+            align-items: center;
+            padding: 16px 25px;
+            color: #334155;
+            text-decoration: none;
+            transition: all 0.25s;
+            border-left: 4px solid transparent;
+            font-size: 1.05rem;
+        }
+
+        .menu-items li a:hover {
+            background: #f1f5f9;
+            border-left: 4px solid var(--primary);
+        }
+
+        .menu-items li a.active {
+            background: #e0f2fe;
+            border-left: 4px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .menu-items i {
+            width: 28px;
+            color: var(--primary);
+            font-size: 1.2rem;
+            margin-right: 12px;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 99;
+        }
+
+        .menu-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Main Container */
+        .main-container {
+            flex-grow: 1;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--white);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card-title {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .card-title i {
+            margin-right: 10px;
+        }
+
+        .btn-menu-principal {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 18px;
+            background-color: var(--primary);
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-menu-principal:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-menu-principal i {
+            margin-right: 8px;
+        }
+
+        /* Form Styles */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-group label i {
+            margin-right: 8px;
+            color: var(--primary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+        }
+
+        .btn i {
+            margin-right: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: var(--white);
+        }
+
+        .btn-success:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: var(--white);
+        }
+
+        .btn-warning:hover {
+            background-color: #e08800;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: var(--white);
+        }
+
+        .btn-danger:hover {
+            background-color: #bd2130;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--primary);
+            color: var(--white);
+            transform: translateY(-2px);
+        }
+
+        /* Nuevo estilo para botón de impresión térmica */
+        .btn-thermal {
+            background-color: #8B4513;
+            color: var(--white);
+        }
+
+        .btn-thermal:hover {
+            background-color: #A0522D;
+            transform: translateY(-2px);
+        }
+
+        /* Table Styles */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        th {
+            background-color: rgba(26, 115, 232, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background-color: rgba(26, 115, 232, 0.03);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background-color: rgba(40, 167, 69, 0.1);
+            color: var(--success);
+        }
+
+        .status-overdue {
+            background-color: rgba(255, 152, 0, 0.1);
+            color: var(--warning);
+        }
+
+        .status-delinquent {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: var(--danger);
+        }
+
+        .status-completed {
+            background-color: rgba(41, 128, 185, 0.1);
+            color: #2980b9;
+        }
+
+        /* Client Detail View */
+        .client-detail {
+            display: none;
+            padding: 20px;
+            background: var(--white);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .client-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .info-card {
+            background: rgba(26, 115, 232, 0.05);
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .info-card h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+        }
+
+        .info-card h3 i {
+            margin-right: 10px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #dee2e6;
+        }
+
+        .info-label {
+            font-weight: 500;
+            color: #6c757d;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .payment-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--white);
+            border-radius: 10px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            animation: scaleIn 0.3s ease;
+        }
+
+        .modal-header {
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--white);
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .close-modal:hover {
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 20px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* Receipt */
+        .receipt {
+            background: var(--white);
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 25px;
+            max-width: 400px;
+            margin: 20px auto;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .receipt-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .receipt-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .receipt-slogan {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--primary-dark);
+            margin-top: 5px;
+        }
+
+        .receipt-address {
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .receipt-phone {
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .receipt-divider {
+            border-top: 1px dashed #333;
+            margin: 15px 0;
+        }
+
+        .receipt-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .receipt-label {
+            font-weight: bold;
+        }
+
+        .completed-message {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(41, 128, 185, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #2980b9;
+            color: #2980b9;
+            font-weight: 500;
+        }
+
+        /* Dashboard Styles */
+        .dashboard-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .brand-title {
+            color: var(--primary);
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .brand-subtitle {
+            color: var(--primary-dark);
+            font-size: 1.8rem;
+            margin-bottom: 3rem;
+            font-weight: 500;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 30px;
+        }
+
+        .action-card {
+            background: var(--white);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary);
+        }
+
+        .action-card i {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .action-card h3 {
+            color: var(--primary);
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .action-card p {
+            color: var(--gray-dark);
+            font-size: 0.95rem;
+        }
+
+        /* Login Styles */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            padding: 20px;
+        }
+
+        .login-form {
+            background: var(--white);
+            width: 100%;
+            max-width: 400px;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .login-brand {
+            margin-bottom: 2rem;
+        }
+
+        .login-brand h1 {
+            color: var(--primary);
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.875rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary-light);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .error-message {
+            color: #dc2626;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            display: none;
+        }
+
+        /* Footer */
+        .footer {
+            background: #333;
+            color: var(--white);
+            padding: 20px 0;
+            text-align: center;
+            margin-top: auto;
+        }
+
+        .copyright {
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        /* Configuración de impresora */
+        .printer-config {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .printer-config h4 {
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .printer-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .payment-actions {
+                flex-direction: column;
+            }
+            
+            .payment-actions .btn {
+                width: 100%;
+            }
+            
+            .client-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .brand-title {
+                font-size: 2.5rem;
+            }
+            
+            .brand-subtitle {
+                font-size: 1.4rem;
+            }
+            
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+            
+            .caja-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .caja-actions {
+                flex-direction: column;
+            }
+            
+            .card-title {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .btn-menu-principal {
+                margin-top: 10px;
+                align-self: flex-end;
+            }
+            
+            .printer-actions {
+                flex-direction: column;
+            }
+            
+            .printer-actions .btn {
+                width: 100%;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 60px;
+            color: #d1d5db;
+            margin-bottom: 20px;
+        }
+        
+        .empty-state h3 {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        /* Nuevos estilos para el modal de eliminación */
+        .error-message {
+            color: #dc2626;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            display: none;
+        }
+        
+        /* Botón de eliminar en tabla */
+        .btn-icon {
+            padding: 8px 12px;
+            margin-left: 5px;
+        }
+        
+        .btn-icon i {
+            margin-right: 0;
+        }
+
+        /* Historial de pagos */
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .history-table th {
+            background-color: rgba(26, 115, 232, 0.1);
+            color: var(--primary);
+            padding: 12px;
+            text-align: left;
+        }
+        
+        .history-table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .history-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .payment-record {
+            color: var(--success);
+        }
+        
+        .no-payment-record {
+            color: var(--danger);
+        }
+        
+        .history-empty {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+        
+        /* Estilos para Caja Chica */
+        .caja-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .summary-card {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+            text-align: center;
+            border-top: 4px solid var(--primary);
+        }
+        
+        .summary-card h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .summary-card .amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-dark);
+        }
+        
+        .cobros-list {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+        }
+        
+        .cobro-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            border-bottom: 1px solid var(--gray-medium);
+        }
+        
+        .cobro-item:last-child {
+            border-bottom: none;
+        }
+        
+        .cobro-info {
+            flex: 1;
+        }
+        
+        .cobro-client {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+        
+        .cobro-details {
+            font-size: 14px;
+            color: var(--gray-dark);
+        }
+        
+        .cobro-amount {
+            font-weight: 600;
+            color: var(--success);
+            font-size: 18px;
+        }
+        
+        .caja-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .date-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .client-total {
+            background-color: rgba(16, 185, 129, 0.1);
+            border-left: 4px solid var(--success);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+        
+        .client-total-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .client-total-name {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+        
+        .client-total-amount {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--success);
+        }
+        
+        .cobros-by-client {
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            color: var(--primary);
+            margin: 20px 0 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--gray-medium);
+        }
+
+        /* Estado de impresión */
+        .print-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Login View -->
+    <div id="loginView" class="login-container">
+        <div class="login-form">
+            <div class="login-brand">
+                <h1>CREDISI-HN</h1>
+            </div>
+            <form id="loginForm">
+                <div class="input-group">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        placeholder="Ingrese la contraseña" 
+                        required
+                    >
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Ingresar</button>
+                <p id="error-message" class="error-message"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- App View (hidden by default) -->
+    <div id="appView" style="display: none;">
+        <!-- App Bar -->
+        <div class="app-bar">
+            <button class="menu-btn" id="menuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="app-title">CREDISI-HN</div>
+        </div>
+
+        <!-- Menú Lateral -->
+        <div class="side-menu" id="sideMenu">
+            <div class="menu-header">
+                <h3>CREDISI-HN</h3>
+            </div>
+            <ul class="menu-items">
+                <li><a href="#" class="active" data-view="dashboardView"><i class="fas fa-home"></i> Inicio</a></li>
+                <li><a href="#" data-view="clientsView"><i class="fas fa-list-ul"></i> Préstamos Activos</a></li>
+                <li><a href="#" data-view="newClientView"><i class="fas fa-hand-holding-usd"></i> Nuevo Préstamo</a></li>
+                <li><a href="#" data-view="cajaChicaView"><i class="fas fa-wallet"></i> Caja Chica</a></li>
+                <li><a href="#"><i class="fas fa-cog"></i> Ajustes</a></li>
+                <li class="menu-divider"></li>
+                <li><a href="#" id="logoutBtn" class="logout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a></li>
+            </ul>
+        </div>
+        <div class="menu-overlay" id="menuOverlay"></div>
+
+        <!-- Main Content Container -->
+        <div class="main-container">
+            <!-- Dashboard View -->
+            <div id="dashboardView">
+                <div class="dashboard-content">
+                    <h1 class="brand-title">CREDISI-HN</h1>
+                    <p class="brand-subtitle">Confiamos en ti</p>
+                    
+                    <div class="quick-actions">
+                        <div class="action-card" data-view="clientsView">
+                            <i class="fas fa-list-ul"></i>
+                            <h3>Préstamos Activos</h3>
+                            <p>Gestiona y visualiza todos los préstamos activos</p>
+                        </div>
+                        
+                        <div class="action-card" data-view="newClientView">
+                            <i class="fas fa-hand-holding-usd"></i>
+                            <h3>Nuevo Préstamo</h3>
+                            <p>Registra un nuevo préstamo para un cliente</p>
+                        </div>
+                        
+                        <div class="action-card" data-view="cajaChicaView">
+                            <i class="fas fa-wallet"></i>
+                            <h3>Caja Chica</h3>
+                            <p>Gestiona los movimientos de caja chica</p>
+                        </div>
+                        
+                        <div class="action-card">
+                            <i class="fas fa-chart-bar"></i>
+                            <h3>Reportes</h3>
+                            <p>Genera reportes y estadísticas</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clientes Activos View -->
+            <div id="clientsView" style="display: none;">
+                <div class="card">
+                    <h2 class="card-title">
+                        <span><i class="fas fa-users"></i> Clientes Activos</span>
+                        <button class="btn-menu-principal" onclick="showView('dashboardView')">
+                            <i class="fas fa-home"></i> Menú Principal
+                        </button>
+                    </h2>
+                    
+                    <div class="form-group">
+                        <div class="form-control" style="display: flex; padding: 0;">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Buscar por nombre o código de cliente..." style="border: none; border-radius: 6px 0 0 6px;">
+                            <button class="btn btn-primary" style="border-radius: 0 6px 6px 0; padding: 12px 20px;">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table id="clientsTable">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Nombre</th>
+                                    <th>Teléfono</th>
+                                    <th>Monto</th>
+                                    <th>Saldo</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientsBody">
+                                <!-- Clientes cargados aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="emptyState" class="empty-state" style="display: none;">
+                        <i class="fas fa-inbox"></i>
+                        <h3>No hay clientes registrados</h3>
+                        <p>Comienza registrando tu primer cliente</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nuevo Cliente View -->
+            <div id="newClientView" style="display: none;">
+                <div class="card">
+                    <h2 class="card-title">
+                        <span><i class="fas fa-user-plus"></i> Nuevo Cliente</span>
+                        <button class="btn-menu-principal" onclick="showView('dashboardView')">
+                            <i class="fas fa-home"></i> Menú Principal
+                        </button>
+                    </h2>
+                    
+                    <form id="clientForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="clientCode"><i class="fas fa-id-card"></i> Código del cliente</label>
+                                <input type="text" id="clientCode" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="fullName"><i class="fas fa-user"></i> Nombre completo</label>
+                                <input type="text" id="fullName" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="phone"><i class="fas fa-phone"></i> Teléfono</label>
+                                <input type="tel" id="phone" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="address"><i class="fas fa-map-marker-alt"></i> Dirección exacta</label>
+                                <input type="text" id="address" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="loanAmount"><i class="fas fa-money-bill-wave"></i> Préstamo (L)</label>
+                                <input type="number" id="loanAmount" class="form-control" min="1" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="weeks"><i class="fas fa-calendar-week"></i> Plazo (semanas)</label>
+                                <select id="weeks" class="form-control" required>
+                                    <option value="4">4 semanas</option>
+                                    <option value="8">8 semanas</option>
+                                    <option value="12" selected>12 semanas</option>
+                                    <option value="16">16 semanas</option>
+                                    <option value="24">24 semanas</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="disbursementDate"><i class="fas fa-calendar-alt"></i> Fecha de desembolso</label>
+                                <input type="date" id="disbursementDate" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-calculator"></i> Resumen</label>
+                            <div class="info-card">
+                                <div class="info-item">
+                                    <span class="info-label">Cuota semanal:</span>
+                                    <span class="info-value" id="weeklyInstallment">L 0.00</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Total a pagar:</span>
+                                    <span class="info-value" id="totalPayment">L 0.00</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Fecha final:</span>
+                                    <span class="info-value" id="endDate">--/--/----</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Registrar Cliente</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Detalle de Cliente View -->
+            <div id="clientDetailView" class="client-detail">
+                <h2 class="card-title">
+                    <span><i class="fas fa-user"></i> Detalle del Cliente</span>
+                    <button class="btn-menu-principal" onclick="showView('dashboardView')">
+                        <i class="fas fa-home"></i> Menú Principal
+                    </button>
+                </h2>
+                
+                <div class="client-info">
+                    <div class="info-card">
+                        <h3><i class="fas fa-user-circle"></i> Información del Cliente</h3>
+                        <div class="info-item">
+                            <span class="info-label">Código:</span>
+                            <span class="info-value" id="detailCode">0401-0001</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Nombre:</span>
+                            <span class="info-value" id="detailName">Wilmer RRR</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Teléfono:</span>
+                            <span class="info-value" id="detailPhone">8983-8813</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Dirección:</span>
+                            <span class="info-value" id="detailAddress">Siguatepeque, Comayagua</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-card">
+                        <h3><i class="fas fa-file-invoice-dollar"></i> Información del Préstamo</h3>
+                        <div class="info-item">
+                            <span class="info-label">Fecha desembolso:</span>
+                            <span class="info-value" id="detailDisbursement">21/06/2025</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Monto:</span>
+                            <span class="info-value" id="detailAmount">L 5,000.00</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Saldo actual:</span>
+                            <span class="info-value" id="detailBalance">L 4,000.00</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Estado:</span>
+                            <span class="info-value"><span class="status-badge status-active" id="detailStatus">Al día</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-card">
+                        <h3><i class="fas fa-calendar-check"></i> Plan de Pagos</h3>
+                        <div class="info-item">
+                            <span class="info-label">Cuota semanal:</span>
+                            <span class="info-value" id="detailInstallment">L 1,250.00</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Cuotas pagadas:</span>
+                            <span class="info-value" id="detailPaid">1/4</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Próximo pago:</span>
+                            <span class="info-value" id="detailNextPayment">28/06/2025</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Cuotas pendientes:</span>
+                            <span class="info-value" id="detailPending">3</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="payment-actions">
+                    <button class="btn btn-danger" id="btnNoPago"><i class="fas fa-times-circle"></i> NO PAGO</button>
+                    <button class="btn btn-success" id="btnRegistrarPago"><i class="fas fa-cash-register"></i> REGISTRAR PAGO</button>
+                    <button class="btn btn-primary" id="btnHistorial"><i class="fas fa-history"></i> HISTORIAL</button>
+                    <button class="btn btn-outline" id="btnBackToList"><i class="fas fa-arrow-left"></i> Volver a lista</button>
+                </div>
+            </div>
+
+            <!-- Nueva Vista de Caja Chica -->
+            <div id="cajaChicaView" style="display: none;">
+                <div class="card">
+                    <h2 class="card-title">
+                        <span><i class="fas fa-wallet"></i> Caja Chica - Resumen Diario</span>
+                        <button class="btn-menu-principal" onclick="showView('dashboardView')">
+                            <i class="fas fa-home"></i> Menú Principal
+                        </button>
+                    </h2>
+                    
+                    <div class="date-selector">
+                        <label for="cajaDate">Seleccionar fecha:</label>
+                        <input type="date" id="cajaDate" class="form-control" style="max-width: 200px;">
+                        <button class="btn btn-primary" id="btnBuscarCaja">
+                            <i class="fas fa-search"></i> Buscar
+                        </button>
+                    </div>
+                    
+                    <div class="caja-summary">
+                        <div class="summary-card">
+                            <h3>Total del Día</h3>
+                            <div class="amount" id="totalDia">L 0.00</div>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Cantidad de Cobros</h3>
+                            <div class="amount" id="totalCobros">0</div>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Promedio por Cobro</h3>
+                            <div class="amount" id="promedioCobro">L 0.00</div>
+                        </div>
+                    </div>
+                    
+                    <h3 class="section-title">Resumen por Cliente</h3>
+                    <div id="resumenClientes">
+                        <!-- Resumen por cliente se cargará aquí -->
+                    </div>
+                    
+                    <h3 class="section-title">Detalle de Cobros</h3>
+                    
+                    <div class="cobros-list" id="cobrosList">
+                        <div class="empty-state">
+                            <i class="fas fa-receipt"></i>
+                            <h3>No hay cobros registrados</h3>
+                            <p>No se encontraron cobros para la fecha seleccionada</p>
+                        </div>
+                    </div>
+                    
+                    <div class="caja-actions">
+                        <button class="btn btn-primary" id="btnImprimirResumen">
+                            <i class="fas fa-print"></i> Imprimir Resumen
+                        </button>
+                        <button class="btn btn-success" id="btnExportarCaja">
+                            <i class="fas fa-file-excel"></i> Exportar a Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="container">
+                <div class="copyright">
+                    <p>&copy; 2025 CREDISI HN - Sistema de Gestión de Préstamos | TODO LOS DERECHOS REGISTRADOS WILMER REYES</p>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Modals -->
+        <!-- No Pago Modal -->
+        <div class="modal" id="noPagoModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Registrar No Pago</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Cliente</label>
+                        <p id="noPagoClient">Wilmer RRR (0401-0001)</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="observations">Observaciones</label>
+                        <textarea id="observations" class="form-control" rows="4" placeholder="Detalle las razones del no pago..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="btnSaveNoPago"><i class="fas fa-save"></i> Guardar Observación</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registrar Pago Modal -->
+        <div class="modal" id="pagoModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Registrar Pago</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Cliente</label>
+                        <p id="pagoClient">Wilmer RRR (0401-0001)</p>
+                    </div>
+                    <div class="form-group">
+                        <label>Saldo actual</label>
+                        <p id="pagoBalance">L 4,000.00</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentAmount"><i class="fas fa-money-bill"></i> Monto a abonar (L)</label>
+                        <input type="number" id="paymentAmount" class="form-control" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="amountReceived"><i class="fas fa-hand-holding-usd"></i> Monto recibido (L)</label>
+                        <input type="number" id="amountReceived" class="form-control" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-coins"></i> Cambio (L)</label>
+                        <p id="changeAmount">L 0.00</p>
+                    </div>
+                    <button class="btn btn-success" id="btnSavePayment"><i class="fas fa-check-circle"></i> Registrar Pago</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recibo Modal - MODIFICADO para incluir generación de TXT -->
+        <div class="modal" id="reciboModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Recibo de Pago</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <!-- Estado de impresión -->
+                    <div class="print-status">
+                        <i class="fas fa-print"></i>
+                        <span>Archivo TXT listo para impresión térmica (48mm)</span>
+                    </div>
+                    
+                    <div class="receipt" id="reciboContent">
+                        <div class="receipt-header">
+                            <div class="receipt-title">CREDISI-HN</div>
+                            <div class="receipt-slogan">CREEMOS EN TI</div>
+                            <div class="receipt-address">Siguatepeque, Comayagua</div>
+                            <div class="receipt-phone">89838813</div>
+                        </div>
+                        
+                        <div class="receipt-divider"></div>
+                        
+                        <div class="receipt-item">
+                            <span>Fecha:</span>
+                            <span id="reciboFecha">21/6/2025</span>
+                        </div>
+                        <div class="receipt-item">
+                            <span>Hora:</span>
+                            <span id="reciboHora">11:45:22 a.m.</span>
+                        </div>
+                        
+                        <div class="receipt-divider"></div>
+                        
+                        <div class="receipt-item">
+                            <span>Cliente:</span>
+                            <span id="reciboCliente">Wilmer RRR</span>
+                        </div>
+                        <div class="receipt-item">
+                            <span>Código:</span>
+                            <span id="reciboCodigo">0401-0001</span>
+                        </div>
+                        
+                        <div class="receipt-divider"></div>
+                        
+                        <div class="receipt-item">
+                            <span>Cuota pagada:</span>
+                            <span id="reciboCuota">L 1,250.00</span>
+                        </div>
+                        <div class="receipt-item">
+                            <span>Saldo original:</span>
+                            <span id="reciboOriginal">L 5,000.00</span>
+                        </div>
+                        <div class="receipt-item">
+                            <span>Saldo actual:</span>
+                            <span id="reciboActual">L 4,000.00</span>
+                        </div>
+                        <div class="receipt-item">
+                            <span>Cuotas pagadas:</span>
+                            <span id="reciboCuotas">1/4</span>
+                        </div>
+                        
+                        <div class="receipt-divider"></div>
+                        
+                        <div class="receipt-item">
+                            <span>Te atendió:</span>
+                            <span id="reciboAtendio">Cobranza móvil</span>
+                        </div>
+                        
+                        <div class="receipt-divider"></div>
+                        
+                        <div class="receipt-item" style="margin-top: 20px;">
+                            <span class="receipt-label">¡Gracias por su pago!</span>
+                        </div>
+                        
+                        <!-- Mensaje de crédito completado -->
+                        <div class="completed-message" id="completedMessage" style="display: none;">
+                            <i class="fas fa-check-circle"></i> ¡TERMINASTE TU CRÉDITO!<br>
+                            RECUERDA TIENES LAS PUERTAS ABIERTAS EN CREDISI<br>
+                            POR QUE EN CREDISI CREEMOS EN TI
+                        </div>
+                    </div>
+                    
+                    <div class="printer-config">
+                        <h4><i class="fas fa-print"></i> Generar Archivo de Impresión</h4>
+                        <p>Seleccione el formato de descarga:</p>
+                        <div class="printer-actions">
+                            <button class="btn btn-primary" id="btnDownloadPDF">
+                                <i class="fas fa-download"></i> Descargar PDF
+                            </button>
+                            <button class="btn btn-thermal" id="btnDownloadTXT">
+                                <i class="fas fa-file-alt"></i> Descargar TXT (48mm)
+                            </button>
+                            <button class="btn btn-outline" id="btnCloseRecibo">
+                                <i class="fas fa-times"></i> Cerrar
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 10px;">
+                        <button class="btn btn-success" id="btnActualizarCaja" style="display: none;">
+                            <i class="fas fa-sync-alt"></i> Actualizar Caja Chica
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nuevo Modal para Eliminar Cliente -->
+        <div class="modal" id="deleteModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Confirmar Eliminación</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Cliente a eliminar</label>
+                        <p id="deleteClientName"></p>
+                    </div>
+                    <div class="form-group">
+                        <label for="deletePassword"><i class="fas fa-lock"></i> Contraseña</label>
+                        <input type="password" id="deletePassword" class="form-control" 
+                               placeholder="Ingrese la contraseña" required>
+                    </div>
+                    <p id="deleteError" class="error-message"></p>
+                    <button class="btn btn-danger" id="btnConfirmDelete">
+                        <i class="fas fa-trash-alt"></i> Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para Historial de Pagos -->
+        <div class="modal" id="historialModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Historial de Pagos</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Cliente</label>
+                        <p id="historialClient">Wilmer RRR (0401-0001)</p>
+                    </div>
+                    
+                    <div id="historialContent">
+                        <!-- El contenido del historial se cargará aquí -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let currentClient = null;
+        let clients = JSON.parse(localStorage.getItem('clientes_credishi')) || [];
+        let deletingClientCode = null;
+        
+        // DOM Content Loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set current date for disbursement
+            const today = new Date();
+            document.getElementById('disbursementDate').value = formatDate(today);
+            document.getElementById('disbursementDate').min = formatDate(today);
+            
+            // Set current date for caja chica
+            document.getElementById('cajaDate').value = formatDate(today);
+            
+            // Navigation
+            document.querySelectorAll('.menu-items a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (this.getAttribute('data-view')) {
+                        showView(this.getAttribute('data-view'));
+                    }
+                });
+            });
+            
+            // Action cards navigation
+            document.querySelectorAll('.action-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    if (this.getAttribute('data-view')) {
+                        showView(this.getAttribute('data-view'));
+                    }
+                });
+            });
+            
+            // Form submission
+            document.getElementById('clientForm').addEventListener('submit', saveClient);
+            
+            // Payment actions
+            document.getElementById('btnNoPago').addEventListener('click', showNoPagoModal);
+            document.getElementById('btnRegistrarPago').addEventListener('click', showPagoModal);
+            document.getElementById('btnSaveNoPago').addEventListener('click', saveNoPago);
+            document.getElementById('btnSavePayment').addEventListener('click', savePayment);
+            document.getElementById('btnCloseRecibo').addEventListener('click', closeRecibo);
+            document.getElementById('btnDownloadPDF').addEventListener('click', downloadReceiptPDF);
+            document.getElementById('btnBackToList').addEventListener('click', () => showView('clientsView'));
+            document.getElementById('btnHistorial').addEventListener('click', showHistorialModal);
+            
+            // Modal close buttons
+            document.querySelectorAll('.close-modal').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.closest('.modal').style.display = 'none';
+                });
+            });
+            
+            // Calculate loan on input change
+            document.getElementById('loanAmount').addEventListener('input', calculateLoan);
+            document.getElementById('weeks').addEventListener('change', calculateLoan);
+            document.getElementById('disbursementDate').addEventListener('change', calculateLoan);
+            
+            // Calculate change on amount received
+            document.getElementById('amountReceived').addEventListener('input', calculateChange);
+            
+            // Search functionality
+            document.getElementById('searchInput').addEventListener('input', searchClients);
+            
+            // Delete client functionality
+            document.getElementById('btnConfirmDelete').addEventListener('click', confirmDelete);
+            
+            // Login functionality
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const password = document.getElementById('password').value;
+                
+                if (password === '2525') {
+                    document.getElementById('loginView').style.display = 'none';
+                    document.getElementById('appView').style.display = 'block';
+                    showView('dashboardView');
+                } else {
+                    const error = document.getElementById('error-message');
+                    error.textContent = 'Contraseña incorrecta';
+                    error.style.display = 'block';
+                    setTimeout(() => error.style.display = 'none', 3000);
+                }
+            });
+            
+            // Logout functionality
+            document.getElementById('logoutBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('appView').style.display = 'none';
+                document.getElementById('loginView').style.display = 'flex';
+                document.getElementById('password').value = '';
+            });
+            
+            // Menu functionality
+            const menuBtn = document.getElementById('menuBtn');
+            const sideMenu = document.getElementById('sideMenu');
+            const overlay = document.getElementById('menuOverlay');
+            
+            menuBtn.addEventListener('click', function() {
+                sideMenu.classList.toggle('active');
+                overlay.classList.toggle('active');
+            });
+            
+            overlay.addEventListener('click', function() {
+                sideMenu.classList.remove('active');
+                overlay.classList.remove('active');
+            });
+            
+            // Caja Chica functionality
+            document.getElementById('btnBuscarCaja').addEventListener('click', loadCajaChica);
+            document.getElementById('btnImprimirResumen').addEventListener('click', imprimirResumenCaja);
+            document.getElementById('btnExportarCaja').addEventListener('click', exportarCajaExcel);
+            
+            // Botón para actualizar caja chica desde el recibo
+            document.getElementById('btnActualizarCaja').addEventListener('click', function() {
+                loadCajaChica();
+                alert('Caja Chica actualizada correctamente');
+            });
+            
+            // NUEVO EVENT LISTENER PARA DESCARGAR TXT
+            document.getElementById('btnDownloadTXT').addEventListener('click', downloadReceiptTXT);
+            
+            // Initial load
+            calculateLoan();
+            loadClientsTable();
+        });
+        
+        // Show specific view
+        function showView(viewId) {
+            // Hide all views
+            document.querySelectorAll('#dashboardView, #clientsView, #newClientView, #clientDetailView, #cajaChicaView').forEach(view => {
+                view.style.display = 'none';
+            });
+            
+            // Show selected view
+            document.getElementById(viewId).style.display = 'block';
+            
+            // Update menu active state
+            document.querySelectorAll('.menu-items a').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-view') === viewId) {
+                    link.classList.add('active');
+                }
+            });
+            
+            // Load data if needed
+            if (viewId === 'clientsView') {
+                loadClientsTable();
+            } else if (viewId === 'cajaChicaView') {
+                loadCajaChica();
+            }
+            
+            // Close menu on mobile
+            if (window.innerWidth < 768) {
+                document.getElementById('sideMenu').classList.remove('active');
+                document.getElementById('menuOverlay').classList.remove('active');
+            }
+        }
+        
+        // Format date for input (YYYY-MM-DD)
+        function formatDate(date) {
+            const d = new Date(date);
+            let month = '' + (d.getMonth() + 1);
+            let day = '' + d.getDate();
+            const year = d.getFullYear();
+            
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+            
+            return [year, month, day].join('-');
+        }
+        
+        // Format date for display (DD/MM/YYYY)
+        function formatDisplayDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-HN');
+        }
+        
+        // Format currency
+        function formatCurrency(amount) {
+            return 'L ' + parseFloat(amount).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+        }
+        
+        // Calculate loan details
+        function calculateLoan() {
+            const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
+            const weeks = parseInt(document.getElementById('weeks').value) || 0;
+            const disbursementDate = document.getElementById('disbursementDate').value;
+            
+            if (amount > 0 && weeks > 0) {
+                const weeklyInstallment = amount / weeks;
+                document.getElementById('weeklyInstallment').textContent = formatCurrency(weeklyInstallment);
+                document.getElementById('totalPayment').textContent = formatCurrency(amount);
+                
+                if (disbursementDate) {
+                    const endDate = new Date(disbursementDate);
+                    endDate.setDate(endDate.getDate() + (weeks * 7));
+                    document.getElementById('endDate').textContent = formatDisplayDate(endDate);
+                }
+            }
+        }
+        
+        // Save new client
+        function saveClient(e) {
+            e.preventDefault();
+            
+            const clientCode = document.getElementById('clientCode').value;
+            const fullName = document.getElementById('fullName').value;
+            const phone = document.getElementById('phone').value;
+            const address = document.getElementById('address').value;
+            const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+            const weeks = parseInt(document.getElementById('weeks').value);
+            const disbursementDate = document.getElementById('disbursementDate').value;
+            const weeklyInstallment = loanAmount / weeks;
+            
+            // Validar que el código no exista
+            if (clients.some(c => c.code === clientCode)) {
+                alert('El código de cliente ya existe. Por favor, use otro.');
+                return;
+            }
+            
+            // Validar que se haya ingresado un código
+            if (!clientCode) {
+                alert('Por favor ingrese un código para el cliente.');
+                return;
+            }
+            
+            // Calculate payment dates
+            const installments = [];
+            const disbursement = new Date(disbursementDate);
+            
+            for (let i = 1; i <= weeks; i++) {
+                const dueDate = new Date(disbursement);
+                dueDate.setDate(disbursement.getDate() + (i * 7));
+                installments.push({
+                    dueDate: dueDate.toISOString().split('T')[0],
+                    amount: weeklyInstallment,
+                    paid: false,
+                    paymentDate: null
+                });
+            }
+            
+            // Create client object
+            const client = {
+                code: clientCode,
+                name: fullName,
+                phone: phone,
+                address: address,
+                loanAmount: loanAmount,
+                weeks: weeks,
+                weeklyInstallment: weeklyInstallment,
+                disbursementDate: disbursementDate,
+                balance: loanAmount,
+                paidInstallments: 0,
+                status: 'active',
+                installments: installments,
+                paymentHistory: [], // Para almacenar historial de pagos
+                noPaymentHistory: [], // Para almacenar historial de no pagos
+                createdAt: new Date().toISOString()
+            };
+            
+            // Add to clients array
+            clients.push(client);
+            
+            // Save to localStorage
+            localStorage.setItem('clientes_credishi', JSON.stringify(clients));
+            
+            // Show success message
+            alert(`Cliente registrado exitosamente!\nCódigo: ${clientCode}`);
+            
+            // Reset form
+            document.getElementById('clientForm').reset();
+            document.getElementById('disbursementDate').value = formatDate(new Date());
+            
+            // Update calculations
+            calculateLoan();
+            
+            // Go to clients view
+            showView('clientsView');
+        }
+        
+        // Load clients table
+        function loadClientsTable() {
+            const tbody = document.getElementById('clientsBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+            
+            if (clients.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            // Sort by creation date (newest first)
+            clients.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            clients.forEach(client => {
+                const row = document.createElement('tr');
+                
+                // Determine status
+                let statusClass = 'status-active';
+                let statusText = 'Al día';
+                
+                if (client.status === 'overdue') {
+                    statusClass = 'status-overdue';
+                    statusText = 'En atraso';
+                } else if (client.status === 'delinquent') {
+                    statusClass = 'status-delinquent';
+                    statusText = 'Vencido';
+                } else if (client.status === 'completed') {
+                    statusClass = 'status-completed';
+                    statusText = 'Completado';
+                }
+                
+                row.innerHTML = `
+                    <td>${client.code}</td>
+                    <td>${client.name}</td>
+                    <td>${client.phone}</td>
+                    <td>${formatCurrency(client.loanAmount)}</td>
+                    <td>${formatCurrency(client.balance)}</td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td>
+                        <button class="btn btn-outline btn-view btn-icon" data-id="${client.code}">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-primary btn-history btn-icon" data-id="${client.code}">
+                            <i class="fas fa-history"></i>
+                        </button>
+                        <button class="btn btn-danger btn-delete btn-icon" 
+                                data-id="${client.code}" 
+                                data-name="${client.name}">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            // Add event listeners to view buttons
+            document.querySelectorAll('.btn-view').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const clientCode = this.getAttribute('data-id');
+                    showClientDetail(clientCode);
+                });
+            });
+            
+            // Add event listeners to history buttons
+            document.querySelectorAll('.btn-history').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const clientCode = this.getAttribute('data-id');
+                    showHistorialModal(clientCode);
+                });
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const clientCode = this.getAttribute('data-id');
+                    const clientName = this.getAttribute('data-name');
+                    openDeleteModal(clientCode, clientName);
+                });
+            });
+        }
+        
+        // Search clients
+        function searchClients() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const tbody = document.getElementById('clientsBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+            
+            const filteredClients = clients.filter(client => 
+                client.name.toLowerCase().includes(searchTerm) || 
+                client.code.toLowerCase().includes(searchTerm)
+            );
+            
+            if (filteredClients.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            filteredClients.forEach(client => {
+                const row = document.createElement('tr');
+                
+                // Determine status
+                let statusClass = 'status-active';
+                let statusText = 'Al día';
+                
+                if (client.status === 'overdue') {
+                    statusClass = 'status-overdue';
+                    statusText = 'En atraso';
+                } else if (client.status === 'delinquent') {
+                    statusClass = 'status-delinquent';
+                    statusText = 'Vencido';
+                } else if (client.status === 'completed') {
+                    statusClass = 'status-completed';
+                    statusText = 'Completado';
+                }
+                
+                row.innerHTML = `
+                    <td>${client.code}</td>
+                    <td>${client.name}</td>
+                    <td>${client.phone}</td>
+                    <td>${formatCurrency(client.loanAmount)}</td>
+                    <td>${formatCurrency(client.balance)}</td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td>
+                        <button class="btn btn-outline btn-view btn-icon" data-id="${client.code}">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-primary btn-history btn-icon" data-id="${client.code}">
+                            <i class="fas fa-history"></i>
+                        </button>
+                        <button class="btn btn-danger btn-delete btn-icon" 
+                                data-id="${client.code}" 
+                                data-name="${client.name}">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            // Add event listeners to view buttons
+            document.querySelectorAll('.btn-view').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const clientCode = this.getAttribute('data-id');
+                    showClientDetail(clientCode);
+                });
+            });
+            
+            // Add event listeners to history buttons
+            document.querySelectorAll('.btn-history').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const clientCode = this.getAttribute('data-id');
+                    showHistorialModal(clientCode);
+                });
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const clientCode = this.getAttribute('data-id');
+                    const clientName = this.getAttribute('data-name');
+                    openDeleteModal(clientCode, clientName);
+                });
+            });
+        }
+        
+        // Show client detail
+        function showClientDetail(clientCode) {
+            const client = clients.find(c => c.code === clientCode);
+            if (!client) return;
+            
+            currentClient = client;
+            
+            // Update client detail view
+            document.getElementById('detailCode').textContent = client.code;
+            document.getElementById('detailName').textContent = client.name;
+            document.getElementById('detailPhone').textContent = client.phone;
+            document.getElementById('detailAddress').textContent = client.address;
+            document.getElementById('detailDisbursement').textContent = formatDisplayDate(client.disbursementDate);
+            document.getElementById('detailAmount').textContent = formatCurrency(client.loanAmount);
+            document.getElementById('detailBalance').textContent = formatCurrency(client.balance);
+            document.getElementById('detailInstallment').textContent = formatCurrency(client.weeklyInstallment);
+            document.getElementById('detailPaid').textContent = `${client.paidInstallments}/${client.weeks}`;
+            document.getElementById('detailPending').textContent = client.weeks - client.paidInstallments;
+            
+            // Update status
+            let statusClass = 'status-active';
+            let statusText = 'Al día';
+            
+            if (client.status === 'overdue') {
+                statusClass = 'status-overdue';
+                statusText = 'En atraso';
+            } else if (client.status === 'delinquent') {
+                statusClass = 'status-delinquent';
+                statusText = 'Vencido';
+            } else if (client.status === 'completed') {
+                statusClass = 'status-completed';
+                statusText = 'Completado';
+            }
+            
+            document.getElementById('detailStatus').className = `status-badge ${statusClass}`;
+            document.getElementById('detailStatus').textContent = statusText;
+            
+            // Show next payment date
+            if (client.paidInstallments < client.weeks) {
+                const nextPayment = client.installments[client.paidInstallments].dueDate;
+                document.getElementById('detailNextPayment').textContent = formatDisplayDate(nextPayment);
+            } else {
+                document.getElementById('detailNextPayment').textContent = 'Préstamo pagado';
+            }
+            
+            // Switch to detail view
+            showView('clientDetailView');
+        }
+        
+        // Show no pago modal
+        function showNoPagoModal() {
+            if (!currentClient) return;
+            
+            document.getElementById('noPagoClient').textContent = 
+                `${currentClient.name} (${currentClient.code})`;
+            
+            document.getElementById('noPagoModal').style.display = 'flex';
+        }
+        
+        // Save no pago
+        function saveNoPago() {
+            const observations = document.getElementById('observations').value;
+            
+            if (!observations) {
+                alert('Por favor ingrese observaciones');
+                return;
+            }
+            
+            // Registrar en el historial de no pagos
+            const noPaymentRecord = {
+                date: new Date().toISOString(),
+                type: 'no_pago',
+                observations: observations
+            };
+            
+            // Actualizar el cliente en el array
+            const clientIndex = clients.findIndex(c => c.code === currentClient.code);
+            if (clientIndex !== -1) {
+                if (!clients[clientIndex].noPaymentHistory) {
+                    clients[clientIndex].noPaymentHistory = [];
+                }
+                clients[clientIndex].noPaymentHistory.push(noPaymentRecord);
+                
+                // Guardar en localStorage
+                localStorage.setItem('clientes_credishi', JSON.stringify(clients));
+                
+                // Actualizar cliente actual
+                currentClient = clients[clientIndex];
+            }
+            
+            alert(`Observación guardada para ${currentClient.name}\n\n${observations}`);
+            
+            // Close modal and clear
+            document.getElementById('noPagoModal').style.display = 'none';
+            document.getElementById('observations').value = '';
+        }
+        
+        // Show pago modal
+        function showPagoModal() {
+            if (!currentClient) return;
+            
+            document.getElementById('pagoClient').textContent = 
+                `${currentClient.name} (${currentClient.code})`;
+            
+            document.getElementById('pagoBalance').textContent = 
+                formatCurrency(currentClient.balance);
+            
+            // Set payment amount to weekly installment
+            document.getElementById('paymentAmount').value = currentClient.weeklyInstallment.toFixed(2);
+            
+            // Clear received amount
+            document.getElementById('amountReceived').value = '';
+            document.getElementById('changeAmount').textContent = 'L 0.00';
+            
+            document.getElementById('pagoModal').style.display = 'flex';
+        }
+        
+        // Calculate change
+        function calculateChange() {
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+            const paymentAmount = parseFloat(document.getElementById('paymentAmount').value) || 0;
+            
+            if (amountReceived >= paymentAmount) {
+                const change = amountReceived - paymentAmount;
+                document.getElementById('changeAmount').textContent = formatCurrency(change);
+            } else {
+                document.getElementById('changeAmount').textContent = 'L 0.00';
+            }
+        }
+        
+        // Save payment
+        function savePayment() {
+            const paymentAmount = parseFloat(document.getElementById('paymentAmount').value) || 0;
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+            
+            if (paymentAmount <= 0) {
+                alert('Ingrese un monto válido a abonar');
+                return;
+            }
+            
+            if (amountReceived < paymentAmount) {
+                alert('El monto recibido debe ser igual o mayor al monto a abonar');
+                return;
+            }
+            
+            if (paymentAmount > currentClient.balance) {
+                alert('El monto a abonar no puede ser mayor al saldo pendiente');
+                return;
+            }
+            
+            // Update client data
+            const clientIndex = clients.findIndex(c => c.code === currentClient.code);
+            if (clientIndex === -1) return;
+            
+            // Update balance and paid installments
+            clients[clientIndex].balance -= paymentAmount;
+            clients[clientIndex].paidInstallments += 1;
+            
+            // Update installment status
+            if (clients[clientIndex].paidInstallments <= clients[clientIndex].weeks) {
+                const installmentIndex = clients[clientIndex].paidInstallments - 1;
+                clients[clientIndex].installments[installmentIndex].paid = true;
+                clients[clientIndex].installments[installmentIndex].paymentDate = new Date().toISOString();
+            }
+            
+            // Registrar en el historial de pagos
+            const paymentRecord = {
+                date: new Date().toISOString(),
+                amount: paymentAmount,
+                received: amountReceived,
+                change: amountReceived - paymentAmount,
+                type: 'pago'
+            };
+            
+            if (!clients[clientIndex].paymentHistory) {
+                clients[clientIndex].paymentHistory = [];
+            }
+            clients[clientIndex].paymentHistory.push(paymentRecord);
+            
+            // Update status
+            const today = new Date();
+            if (clients[clientIndex].balance <= 0) {
+                clients[clientIndex].status = 'completed';
+            } else {
+                // Check if payment is overdue
+                if (clients[clientIndex].paidInstallments < clients[clientIndex].weeks) {
+                    const nextDueDate = new Date(clients[clientIndex].installments[clients[clientIndex].paidInstallments].dueDate);
+                    if (today > nextDueDate) {
+                        clients[clientIndex].status = 'overdue';
+                    } else {
+                        clients[clientIndex].status = 'active';
+                    }
+                }
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('clientes_credishi', JSON.stringify(clients));
+            
+            // Update currentClient with new data
+            currentClient = clients[clientIndex];
+            
+            // Close payment modal
+            document.getElementById('pagoModal').style.display = 'none';
+            
+            // Generate receipt
+            generateReceipt(paymentAmount, amountReceived);
+            
+            // Mostrar botón para actualizar caja chica
+            document.getElementById('btnActualizarCaja').style.display = 'inline-block';
+        }
+        
+        // Generate receipt
+        function generateReceipt(paymentAmount, amountReceived) {
+            if (!currentClient) return;
+            
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-HN');
+            const timeStr = now.toLocaleTimeString('es-HN', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            
+            document.getElementById('reciboFecha').textContent = dateStr;
+            document.getElementById('reciboHora').textContent = timeStr;
+            document.getElementById('reciboCliente').textContent = currentClient.name;
+            document.getElementById('reciboCodigo').textContent = currentClient.code;
+            document.getElementById('reciboCuota').textContent = formatCurrency(paymentAmount);
+            document.getElementById('reciboOriginal').textContent = formatCurrency(currentClient.loanAmount);
+            
+            // Show new balance
+            document.getElementById('reciboActual').textContent = formatCurrency(currentClient.balance);
+            
+            // Update paid installments
+            document.getElementById('reciboCuotas').textContent = `${currentClient.paidInstallments}/${currentClient.weeks}`;
+            
+            document.getElementById('reciboAtendio').textContent = 'Cobranza móvil';
+            
+            // Show/hide completed message
+            const completedMessage = document.getElementById('completedMessage');
+            if (currentClient.balance <= 0) {
+                completedMessage.style.display = 'block';
+                document.querySelector('.receipt-item .receipt-label').textContent = '¡Felicidades por completar tu crédito!';
+            } else {
+                completedMessage.style.display = 'none';
+                document.querySelector('.receipt-item .receipt-label').textContent = '¡Gracias por su pago!';
+            }
+            
+            // Show receipt modal
+            document.getElementById('reciboModal').style.display = 'flex';
+        }
+        
+        // Close receipt
+        function closeRecibo() {
+            document.getElementById('reciboModal').style.display = 'none';
+            
+            // Ocultar botón de actualizar caja chica
+            document.getElementById('btnActualizarCaja').style.display = 'none';
+            
+            // Refresh client detail view
+            if (currentClient) {
+                showClientDetail(currentClient.code);
+            }
+            
+            // Si la vista de caja chica está activa, actualizarla
+            if (document.getElementById('cajaChicaView').style.display === 'block') {
+                loadCajaChica();
+            }
+        }
+        
+        // Download receipt as PDF
+        function downloadReceiptPDF() {
+            if (!currentClient) return;
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Configuración
+            const margin = 15;
+            const pageWidth = doc.internal.pageSize.getWidth();
+            let yPos = 15;
+            
+            // Logo y encabezado
+            doc.setFontSize(18);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(26, 115, 232); // Azul
+            doc.text('CREDISI-HN', pageWidth / 2, yPos, { align: 'center' });
+            yPos += 8;
+            
+            doc.setFontSize(14);
+            doc.setTextColor(59, 130, 246); // Azul más claro
+            doc.text('CREEMOS EN TI', pageWidth / 2, yPos, { align: 'center' });
+            yPos += 8;
+            
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(0, 0, 0); // Negro
+            doc.text('Siguatepeque, Comayagua', pageWidth / 2, yPos, { align: 'center' });
+            yPos += 5;
+            doc.text('89838813', pageWidth / 2, yPos, { align: 'center' });
+            yPos += 10;
+            
+            // Línea divisoria
+            doc.setDrawColor(0, 0, 0);
+            doc.setLineWidth(0.5);
+            doc.line(margin, yPos, pageWidth - margin, yPos);
+            yPos += 10;
+            
+            // Fecha y hora
+            doc.setFontSize(12);
+            doc.text(`Fecha: ${document.getElementById('reciboFecha').textContent}`, margin, yPos);
+            doc.text(`Hora: ${document.getElementById('reciboHora').textContent}`, pageWidth - margin, yPos, { align: 'right' });
+            yPos += 10;
+            
+            // Línea divisoria
+            doc.line(margin, yPos, pageWidth - margin, yPos);
+            yPos += 10;
+            
+            // Información del cliente
+            doc.text(`Cliente: ${document.getElementById('reciboCliente').textContent}`, margin, yPos);
+            yPos += 8;
+            doc.text(`Código: ${document.getElementById('reciboCodigo').textContent}`, margin, yPos);
+            yPos += 10;
+            
+            // Línea divisoria
+            doc.line(margin, yPos, pageWidth - margin, yPos);
+            yPos += 10;
+            
+            // Detalles del pago
+            doc.text(`Cuota pagada: ${document.getElementById('reciboCuota').textContent}`, margin, yPos);
+            yPos += 8;
+            doc.text(`Saldo original: ${document.getElementById('reciboOriginal').textContent}`, margin, yPos);
+            yPos += 8;
+            doc.text(`Saldo actual: ${document.getElementById('reciboActual').textContent}`, margin, yPos);
+            yPos += 8;
+            doc.text(`Cuotas pagadas: ${document.getElementById('reciboCuotas').textContent}`, margin, yPos);
+            yPos += 10;
+            
+            // Línea divisoria
+            doc.line(margin, yPos, pageWidth - margin, yPos);
+            yPos += 10;
+            
+            // Atendido por
+            doc.text(`Te atendió: ${document.getElementById('reciboAtendio').textContent}`, margin, yPos);
+            yPos += 15;
+            
+            // Mensaje de agradecimiento o finalización
+            if (currentClient.balance <= 0) {
+                doc.setFontSize(14);
+                doc.setTextColor(41, 128, 185); // Azul más claro
+                doc.setFont(undefined, 'bold');
+                doc.text('¡TERMINASTE TU CRÉDITO!', pageWidth / 2, yPos, { align: 'center' });
+                yPos += 8;
+                doc.setFontSize(12);
+                doc.text('RECUERDA TIENES LAS PUERTAS ABIERTAS EN CREDISI', pageWidth / 2, yPos, { align: 'center' });
+                yPos += 7;
+                doc.text('POR QUE EN CREDISI CREEMOS EN TI', pageWidth / 2, yPos, { align: 'center' });
+                yPos += 10;
+                
+                // Icono de verificación
+                doc.setFontSize(24);
+                doc.text('✓', pageWidth / 2, yPos, { align: 'center' });
+                yPos += 15;
+            } else {
+                doc.setFontSize(14);
+                doc.setTextColor(26, 115, 232); // Azul
+                doc.text('¡Gracias por su pago!', pageWidth / 2, yPos, { align: 'center' });
+                yPos += 8;
+            }
+            
+            // Firma
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0); // Negro
+            doc.text('________________________', pageWidth / 2, yPos + 15, { align: 'center' });
+            doc.text('Firma Autorizada', pageWidth / 2, yPos + 20, { align: 'center' });
+            
+            // Generar nombre de archivo
+            const fileName = `Recibo_${currentClient.code}_${currentClient.name.replace(/\s+/g, '_')}.pdf`;
+            
+            // Descargar PDF
+            doc.save(fileName);
+        }
+        
+        // NUEVA FUNCIÓN: Generar recibo en formato TXT para impresión térmica de 48mm
+        function generateReceiptTXT(paymentAmount, amountReceived) {
+            if (!currentClient) return null;
+            
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-HN');
+            const timeStr = now.toLocaleTimeString('es-HN', {hour: '2-digit', minute:'2-digit'});
+            
+            // Configuración para impresora térmica de 48mm (48 caracteres por línea)
+            const lineWidth = 48;
+            
+            // Función para centrar texto
+            const centerText = (text) => {
+                const padding = Math.max(0, Math.floor((lineWidth - text.length) / 2));
+                return ' '.repeat(padding) + text;
+            };
+            
+            // Función para crear línea divisoria
+            const divider = () => {
+                return '-'.repeat(lineWidth);
+            };
+            
+            // Inicializar el contenido del recibo
+            let receiptContent = '';
+            
+            // Encabezado
+            receiptContent += centerText('CREDISI-HN') + '\n';
+            receiptContent += centerText('CREEMOS EN TI') + '\n';
+            receiptContent += centerText('Siguatepeque, Comayagua') + '\n';
+            receiptContent += centerText('Tel: 89838813') + '\n';
+            receiptContent += divider() + '\n';
+            
+            // Fecha y hora
+            receiptContent += `Fecha: ${dateStr}` + '\n';
+            receiptContent += `Hora: ${timeStr}` + '\n';
+            receiptContent += divider() + '\n';
+            
+            // Información del cliente
+            receiptContent += `Cliente: ${currentClient.name}` + '\n';
+            receiptContent += `Código: ${currentClient.code}` + '\n';
+            receiptContent += divider() + '\n';
+            
+            // Detalles del pago
+            receiptContent += `Cuota pagada: L ${paymentAmount.toFixed(2)}` + '\n';
+            receiptContent += `Saldo original: L ${currentClient.loanAmount.toFixed(2)}` + '\n';
+            receiptContent += `Saldo actual: L ${currentClient.balance.toFixed(2)}` + '\n';
+            receiptContent += `Cuotas pagadas: ${currentClient.paidInstallments}/${currentClient.weeks}` + '\n';
+            receiptContent += divider() + '\n';
+            
+            // Mensaje final
+            if (currentClient.balance <= 0) {
+                receiptContent += centerText('¡TERMINASTE TU CRÉDITO!') + '\n';
+                receiptContent += centerText('RECUERDA TIENES LAS PUERTAS') + '\n';
+                receiptContent += centerText('ABIERTAS EN CREDISI') + '\n';
+                receiptContent += centerText('POR QUE EN CREDISI CREEMOS EN TI') + '\n';
+            } else {
+                receiptContent += centerText('¡Gracias por su pago!') + '\n';
+            }
+            
+            receiptContent += divider() + '\n';
+            
+            // Firma
+            receiptContent += centerText('________________________') + '\n';
+            receiptContent += centerText('Firma Autorizada') + '\n';
+            
+            // Espacios para corte de papel
+            receiptContent += '\n\n\n\n\n';
+            
+            return receiptContent;
+        }
+        
+        // NUEVA FUNCIÓN: Descargar recibo como archivo TXT
+        function downloadReceiptTXT() {
+            if (!currentClient) return;
+            
+            // Obtener datos del pago
+            const paymentAmount = parseFloat(document.getElementById('paymentAmount').value) || currentClient.weeklyInstallment;
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || paymentAmount;
+            
+            // Generar contenido del recibo
+            const receiptContent = generateReceiptTXT(paymentAmount, amountReceived);
+            
+            if (!receiptContent) {
+                alert('Error generando el recibo');
+                return;
+            }
+            
+            // Crear blob y descargar
+            const blob = new Blob([receiptContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Recibo_${currentClient.code}_${currentClient.name.replace(/\s+/g, '_')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Archivo TXT generado correctamente. Puede imprimirlo en una impresora térmica de 48mm.');
+        }
+        
+        // Open delete modal
+        function openDeleteModal(clientCode, clientName) {
+            deletingClientCode = clientCode;
+            document.getElementById('deleteClientName').textContent = 
+                `${clientName} (${clientCode})`;
+            
+            document.getElementById('deletePassword').value = '';
+            document.getElementById('deleteError').textContent = '';
+            document.getElementById('deleteError').style.display = 'none';
+            
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
+        
+        // Confirm and delete client
+        function confirmDelete() {
+            const password = document.getElementById('deletePassword').value;
+            const errorElement = document.getElementById('deleteError');
+            
+            if (password !== '8983') {
+                errorElement.textContent = 'Contraseña incorrecta';
+                errorElement.style.display = 'block';
+                return;
+            }
+            
+            if (!deletingClientCode) return;
+            
+            // Encontrar índice del cliente
+            const clientIndex = clients.findIndex(c => c.code === deletingClientCode);
+            if (clientIndex === -1) return;
+            
+            // Eliminar del array
+            clients.splice(clientIndex, 1);
+            
+            // Actualizar localStorage
+            localStorage.setItem('clientes_credishi', JSON.stringify(clients));
+            
+            // Cerrar modal
+            document.getElementById('deleteModal').style.display = 'none';
+            
+            // Mostrar mensaje
+            alert('Cliente eliminado exitosamente');
+            
+            // Volver a la vista de lista
+            showView('clientsView');
+            
+            // Resetear variable
+            deletingClientCode = null;
+        }
+        
+        // Show historial modal
+        function showHistorialModal(clientCode) {
+            const client = clients.find(c => c.code === clientCode);
+            if (!client) return;
+            
+            document.getElementById('historialClient').textContent = 
+                `${client.name} (${client.code})`;
+            
+            const historialContent = document.getElementById('historialContent');
+            historialContent.innerHTML = '';
+            
+            // Combinar y ordenar historial de pagos y no pagos por fecha
+            const allHistory = [];
+            
+            if (client.paymentHistory && client.paymentHistory.length > 0) {
+                client.paymentHistory.forEach(payment => {
+                    allHistory.push({
+                        date: payment.date,
+                        type: 'Pago',
+                        amount: payment.amount,
+                        details: `Monto recibido: ${formatCurrency(payment.received)}, Cambio: ${formatCurrency(payment.change)}`
+                    });
+                });
+            }
+            
+            if (client.noPaymentHistory && client.noPaymentHistory.length > 0) {
+                client.noPaymentHistory.forEach(noPayment => {
+                    allHistory.push({
+                        date: noPayment.date,
+                        type: 'No Pago',
+                        amount: 0,
+                        details: noPayment.observations
+                    });
+                });
+            }
+            
+            // Ordenar por fecha (más reciente primero)
+            allHistory.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            if (allHistory.length === 0) {
+                historialContent.innerHTML = `
+                    <div class="history-empty">
+                        <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 15px;"></i>
+                        <h3>No hay historial registrado</h3>
+                        <p>Este cliente no tiene registros de pagos o no pagos</p>
+                    </div>
+                `;
+            } else {
+                const table = document.createElement('table');
+                table.className = 'history-table';
+                
+                table.innerHTML = `
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Monto</th>
+                            <th>Detalles</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                `;
+                
+                const tbody = table.querySelector('tbody');
+                
+                allHistory.forEach(record => {
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td>${formatDisplayDate(record.date)}</td>
+                        <td><span class="${record.type === 'Pago' ? 'payment-record' : 'no-payment-record'}">${record.type}</span></td>
+                        <td>${record.type === 'Pago' ? formatCurrency(record.amount) : 'N/A'}</td>
+                        <td>${record.details}</td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+                
+                historialContent.appendChild(table);
+            }
+            
+            document.getElementById('historialModal').style.display = 'flex';
+        }
+        
+        // Función para cargar la Caja Chica
+        function loadCajaChica() {
+            const selectedDate = document.getElementById('cajaDate').value;
+            const cobrosList = document.getElementById('cobrosList');
+            const resumenClientes = document.getElementById('resumenClientes');
+            const totalDiaElement = document.getElementById('totalDia');
+            const totalCobrosElement = document.getElementById('totalCobros');
+            const promedioCobroElement = document.getElementById('promedioCobro');
+            
+            // Obtener todos los pagos de todos los clientes
+            let allPayments = [];
+            clients.forEach(client => {
+                if (client.paymentHistory && client.paymentHistory.length > 0) {
+                    client.paymentHistory.forEach(payment => {
+                        // Agregar información del cliente a cada pago
+                        allPayments.push({
+                            ...payment,
+                            clientName: client.name,
+                            clientCode: client.code
+                        });
+                    });
+                }
+            });
+            
+            // Filtrar pagos por fecha seleccionada
+            const paymentsForDate = allPayments.filter(payment => {
+                const paymentDate = new Date(payment.date);
+                const selected = new Date(selectedDate);
+                return paymentDate.toDateString() === selected.toDateString();
+            });
+            
+            // Calcular totales
+            const totalDia = paymentsForDate.reduce((sum, payment) => sum + payment.amount, 0);
+            const totalCobros = paymentsForDate.length;
+            const promedioCobro = totalCobros > 0 ? totalDia / totalCobros : 0;
+            
+            // Actualizar resumen
+            totalDiaElement.textContent = formatCurrency(totalDia);
+            totalCobrosElement.textContent = totalCobros;
+            promedioCobroElement.textContent = formatCurrency(promedioCobro);
+            
+            // Calcular resumen por cliente
+            const resumenPorCliente = {};
+            paymentsForDate.forEach(payment => {
+                if (!resumenPorCliente[payment.clientCode]) {
+                    resumenPorCliente[payment.clientCode] = {
+                        name: payment.clientName,
+                        total: 0,
+                        payments: []
+                    };
+                }
+                resumenPorCliente[payment.clientCode].total += payment.amount;
+                resumenPorCliente[payment.clientCode].payments.push(payment);
+            });
+            
+            // Mostrar resumen por cliente
+            resumenClientes.innerHTML = '';
+            if (Object.keys(resumenPorCliente).length > 0) {
+                for (const clientCode in resumenPorCliente) {
+                    const cliente = resumenPorCliente[clientCode];
+                    const clientHTML = `
+                        <div class="client-total">
+                            <div class="client-total-header">
+                                <span class="client-total-name">${cliente.name} (${clientCode})</span>
+                                <span class="client-total-amount">${formatCurrency(cliente.total)}</span>
+                            </div>
+                            <div class="cobro-details">
+                                ${cliente.payments.length} pago(s) registrado(s)
+                            </div>
+                        </div>
+                    `;
+                    resumenClientes.innerHTML += clientHTML;
+                }
+            } else {
+                resumenClientes.innerHTML = '<p>No hay cobros por cliente para esta fecha</p>';
+            }
+            
+            // Mostrar detalle de cobros
+            if (paymentsForDate.length === 0) {
+                cobrosList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <h3>No hay cobros registrados</h3>
+                        <p>No se encontraron cobros para la fecha seleccionada</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let cobrosHTML = '';
+            paymentsForDate.forEach(payment => {
+                const paymentDate = new Date(payment.date);
+                const timeString = paymentDate.toLocaleTimeString('es-HN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                cobrosHTML += `
+                    <div class="cobro-item">
+                        <div class="cobro-info">
+                            <div class="cobro-client">${payment.clientName} (${payment.clientCode})</div>
+                            <div class="cobro-details">${timeString} - ${formatCurrency(payment.received)} recibido (${formatCurrency(payment.change)} de cambio)</div>
+                        </div>
+                        <div class="cobro-amount">${formatCurrency(payment.amount)}</div>
+                    </div>
+                `;
+            });
+            
+            cobrosList.innerHTML = cobrosHTML;
+        }
+        
+        // Función para imprimir resumen de caja
+        function imprimirResumenCaja() {
+            window.print();
+        }
+        
+        // Función para exportar a Excel (simulada)
+        function exportarCajaExcel() {
+            const selectedDate = document.getElementById('cajaDate').value;
+            const formattedDate = new Date(selectedDate).toLocaleDateString('es-HN');
+            
+            alert(`Función de exportación a Excel para la fecha ${formattedDate}\nEn una implementación real, esto generaría un archivo Excel.`);
+        }
+    </script>
+</body>
+</html>
